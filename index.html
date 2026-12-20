@@ -139,6 +139,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
   <button class="go px" id="startBtn">START</button>
   <p class="best" id="bestTxt"></p>
+  <button class="chip" id="checkBtn" style="align-self:center">Sound check</button>
+  <div class="panel" id="checkOut" hidden style="font-size:14px;line-height:1.5"></div>
+  <p class="best" style="font-size:12px">Version 3</p>
 </section>
 
 <section id="battle" class="screen">
@@ -397,7 +400,7 @@ async function lookup(q){
       const url=await SOURCES[i].get(q);
       if(srcOrder[0]!==i)srcOrder=[i,...srcOrder.filter(x=>x!==i)]; // stick with the one that works
       return url;
-    }catch(e){lastErr=e.message==='none'?e:new Error('network')}
+    }catch(e){SOURCES[i].err=e.message;lastErr=e.message==='none'?e:new Error('network')}
   }
   throw lastErr;
 }
@@ -571,6 +574,25 @@ audio.addEventListener('error',()=>{ // a clip that won't play: drop it and move
   setMsg('That song wouldn\'t play. Skipping it…');setTimeout(nextRound,1200);
 });
 
+// Sound check: tries every source on this device and shows what happened
+$('checkBtn').onclick=async()=>{
+  unlock();
+  const out=$('checkOut');out.hidden=false;out.textContent='Checking…';
+  const names={apple:'Apple (direct)',apple2:'Apple (backup)',deezer:'Deezer'};
+  const lines=[];let firstUrl=null;
+  for(const src of SOURCES){
+    const t0=Date.now();
+    try{const u=await src.get('pokemon theme jason paige');firstUrl=firstUrl||u;lines.push(`✅ ${names[src.n]} worked (${Date.now()-t0} ms)`)}
+    catch(e){lines.push(`❌ ${names[src.n]} failed: ${e.message||e}`)}
+    out.textContent=lines.join('\n');out.style.whiteSpace='pre-line';
+  }
+  if(firstUrl){
+    audio.src=firstUrl;audio.volume=1;
+    try{await audio.play();lines.push('✅ Playing a test clip. Hear it?');setTimeout(()=>audio.pause(),4000)}
+    catch(e){lines.push('❌ Clip found but would not play: '+(e.message||e.name))}
+  }else lines.push('No source worked. Try turning off content blockers, VPN or Private Relay for this site.');
+  out.textContent=lines.join('\n');
+};
 drawTitle();
 }
 </script>
