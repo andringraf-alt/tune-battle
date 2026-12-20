@@ -863,7 +863,6 @@ $('checkBtn').onclick=async()=>{
    The host (or the local phone) runs the rules; the guest only shows what it is told. */
 const DUEL_EVOLVE=[2,4];               // correct answers in a row to evolve in a duel
 const DUEL_DMG=[30,35,40];             // damage by attacker's stage
-const PEER_JS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
 let D=null;
 
 function mkPlayer(st){return{starter:st,stage:0,hp:100,streak:0,wins:0}}
@@ -877,67 +876,114 @@ const pOwn=pi=>D.mode==='local'?pName(pi)+"'s":pi===D.me?'Your':"Rival's";
 const authority=()=>D&&(D.mode==='local'||D.mode==='host');
 
 /* ---------- lobby ---------- */
-function loadPeer(){
-  if(window.Peer)return Promise.resolve();
-  return new Promise((res,rej)=>{const s=document.createElement('script');s.src=PEER_JS;s.onload=res;
+// Online play sends messages through a free public MQTT relay (works on mobile networks,
+// unlike direct phone-to-phone links). The last digit of the room code says which relay.
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+{const q=new URLSearchParams(location.search).get('broker');if(q)BROKERS[0]=q} // for testing
+function loadMqtt(){
+  if(window.mqtt)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='mqtt.min.js';s.onload=res;
     s.onerror=()=>rej(new Error('Could not load the online library. Check your connection.'));document.head.appendChild(s)});
+}
+function connectBroker(i){
+  return new Promise((res,rej)=>{
+    const c=mqtt.connect(BROKERS[i],{connectTimeout:7000,reconnectPeriod:2000,clientId:'tb_'+Math.random().toString(36).slice(2,12)});
+    const fail=e=>{clearTimeout(t);c.end(true);rej(e instanceof Error?e:new Error(String(e)))};
+    const t=setTimeout(()=>fail(new Error('timed out')),8000);
+    c.once('connect',()=>{clearTimeout(t);res(c)});
+    c.once('error',fail);
+  });
+}
+// Wire a relay connection into D: d.conn.send() publishes, incoming messages go to onMsg
+function link(d,client,inTopic,outTopic,onMsg){
+  d.client=client;d.id=d.id||Math.random().toString(36).slice(2,10);d.lastSeen=Date.now();
+  d.conn={open:true,send:m=>client.publish(outTopic,JSON.stringify({...m,from:d.id,to:d.peerId}),{qos:1})};
+  client.subscribe(inTopic,{qos:1});
+  client.on('message',(t,buf)=>{
+    if(d.dead||D!==d)return;
+    let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+    if(m.from===d.id||(m.to&&m.to!==d.id))return;
+    if(d.peerId&&m.from!==d.peerId){ // a third person
+      if(d.mode==='host'&&m.t==='hello')client.publish(outTopic,JSON.stringify({t:'full',from:d.id,to:m.from}),{qos:1});
+      return;
+    }
+    d.lastSeen=Date.now();
+    if(m.t==='bye'){rivalLeft(d);return}
+    if(m.t==='ping')return;
+    onMsg(m);
+  });
+  client.on('offline',()=>{if(!d.dead&&D===d)toast('Connection lost. Reconnecting…')});
+  d.hb=setInterval(()=>{
+    if(!d.peerId)return;
+    send({t:'ping'});
+    if(Date.now()-d.lastSeen>15000)rivalLeft(d);
+  },3000);
 }
 const lobbyMsg=t=>{$('lobbyMsg').textContent=t};
 function openLobby(){show('lobby');$('codeShow').hidden=true;$('roomView').hidden=true;$('lobbyBtns').hidden=false;lobbyMsg('Play against a friend on another phone.')}
 function leaveDuel(){
   if(!D)return;
-  D.dead=true;clearTimeout(D.rt);clearTimeout(D.grace);clearTimeout(D.nextT);clearTimeout(timeoutT);
+  const d=D;
+  d.dead=true;clearTimeout(d.rt);clearTimeout(d.grace);clearTimeout(d.nextT);clearTimeout(timeoutT);clearInterval(d.hb);clearInterval(d.helloT);
   stopAudio();
-  try{D.conn&&D.conn.close()}catch(e){}
-  try{D.peer&&D.peer.destroy()}catch(e){}
+  try{if(d.conn&&d.peerId)d.conn.send({t:'bye'})}catch(e){}
+  try{d.client&&d.client.end(false)}catch(e){}
   D=null;
 }
-function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:5},()=>A[Math.random()*A.length|0]).join('')}
+addEventListener('pagehide',()=>{try{if(D&&D.conn&&D.peerId)D.conn.send({t:'bye'})}catch(e){}});
+function newCode(i){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[Math.random()*A.length|0]).join('')+(i+1)}
+const topic=code=>'tunebattle/v2/'+code;
 
 async function hostRoom(){
   unlock();leaveDuel();
   D={mode:'host',me:0,used:new Set(),bad:new Set(),n:0};
   const d=D;
   lobbyMsg('Creating room…');$('lobbyBtns').hidden=true;
-  try{await loadPeer()}catch(e){lobbyMsg(e.message);$('lobbyBtns').hidden=false;return}
-  const start=()=>{
-    const code=newCode();
-    const peer=new Peer('tunebattle-'+code);d.peer=peer;
-    peer.on('open',()=>{if(d.dead)return;$('codeShow').hidden=false;$('codeTxt').textContent=code;lobbyMsg('Tell your friend this code. Waiting for them to join…')});
-    peer.on('error',e=>{if(d.dead)return;
-      if(e.type==='unavailable-id'){peer.destroy();start();return}
-      lobbyMsg('Connection problem: '+(e.type||e.message)+'. Try again.');$('lobbyBtns').hidden=false;$('codeShow').hidden=true});
-    peer.on('connection',c=>{
-      if(d.conn){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
-      d.conn=c;
-      c.on('data',m=>onHostMsg(m));
-      c.on('close',()=>rivalLeft(d));
-    });
-  };
-  start();
+  const fail=t=>{if(d.dead||D!==d)return;lobbyMsg(t);$('lobbyBtns').hidden=false;$('codeShow').hidden=true};
+  try{await loadMqtt()}catch(e){fail(e.message);return}
+  let client,i,errs=[];
+  for(i=0;i<BROKERS.length&&!client;i++){
+    try{client=await connectBroker(i)}catch(e){errs.push(e.message)}
+    if(d.dead)return;
+  }
+  i--;
+  if(!client){fail('Could not reach the game server ('+errs.join(', ')+'). Check your connection and try again.');return}
+  const code=newCode(i);
+  d.code=code;
+  link(d,client,topic(code)+'/h',topic(code)+'/g',m=>{
+    if(m.t==='hello'&&!d.peerId)d.peerId=m.from;
+    onHostMsg(m);
+  });
+  $('codeShow').hidden=false;$('codeTxt').textContent=code;
+  lobbyMsg('Tell your friend this code. Waiting for them to join…');
 }
 async function joinRoom(){
-  const code=$('codeIn').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
-  if(code.length!==5){lobbyMsg('Enter the 5-letter room code.');$('codeIn').focus();return}
+  const code=$('codeIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!/^[A-Z]{4}[1-9]$/.test(code)||+code[4]>BROKERS.length){lobbyMsg('Enter the 5-character room code, like ABCD1.');$('codeIn').focus();return}
   unlock();leaveDuel();
   D={mode:'guest',me:1,n:0};const d=D;
   lobbyMsg('Joining room '+code+'…');$('lobbyBtns').hidden=true;
-  try{await loadPeer()}catch(e){lobbyMsg(e.message);$('lobbyBtns').hidden=false;return}
-  const peer=new Peer();d.peer=peer;
-  const fail=t=>{if(d.dead)return;lobbyMsg(t);$('lobbyBtns').hidden=false};
-  const giveUp=setTimeout(()=>{if(!d.started)fail('Could not connect. Check the code, or both try again on Wi-Fi.')},15000);
-  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code. Check it and try again.':'Connection problem: '+(e.type||e.message)));
-  peer.on('open',()=>{
-    const c=peer.connect('tunebattle-'+code,{reliable:true});d.conn=c;
-    c.on('open',()=>{clearTimeout(giveUp);c.send({t:'hello',starter})});
-    c.on('data',m=>onGuestMsg(m));
-    c.on('close',()=>rivalLeft(d));
+  const fail=t=>{if(d.dead||D!==d)return;leaveDuel();lobbyMsg(t);$('lobbyBtns').hidden=false};
+  try{await loadMqtt()}catch(e){fail(e.message);return}
+  let client;
+  try{client=await connectBroker(+code[4]-1)}catch(e){fail('Could not reach the game server ('+e.message+'). Check your connection and try again.');return}
+  if(d.dead)return;
+  link(d,client,topic(code)+'/g',topic(code)+'/h',m=>{
+    if(!d.peerId&&(m.t==='lobby'||m.t==='full'||m.t==='start'))d.peerId=m.from;
+    if(m.t==='lobby'||m.t==='start'||m.t==='full')clearInterval(d.helloT);
+    onGuestMsg(m);
   });
+  // keep saying hello until the host answers (max ~12 s)
+  let tries=0;
+  const hello=()=>{if(d.peerId||d.dead){clearInterval(d.helloT);return}
+    if(++tries>6){fail('No room with that code. Check it, and make sure your friend is still on the code screen.');return}
+    d.conn.send({t:'hello',starter})};
+  hello();d.helloT=setInterval(hello,2000);
 }
 function rivalLeft(d){
   if(d.dead||D!==d)return;
   const wasPlaying=d.started;
-  leaveDuel();
+  d.peerId=null;leaveDuel();
   if(wasPlaying){show('title');drawTitle()}else openLobby();
   toast('Your rival left the game.');
 }
@@ -979,7 +1025,7 @@ function onHostMsg(m){
 }
 function onGuestMsg(m){
   if(!D||D.mode!=='guest')return;
-  if(m.t==='full'){lobbyMsg('That room already has two players.');$('lobbyBtns').hidden=false;return}
+  if(m.t==='full'){const d=D;d.peerId=null;leaveDuel();lobbyMsg('That room already has two players.');$('lobbyBtns').hidden=false;return}
   if(m.t==='lobby'){D.st=m.st;showRoom(m)}
   else if(m.t==='start'){D.st=m.st;D.over=false;enterDuel()}
   else if(m.t==='round')applyRound(m);
@@ -1163,7 +1209,7 @@ $('rematchBtn').onclick=()=>{if(!D){show('title');return}
   if(authority())rematch();else{send({t:'rematch'});$('rematchBtn').textContent='WAITING FOR HOST…'}};
 $('dMenuBtn').onclick=()=>{leaveDuel();show('title');drawTitle()};
 
-$('verTxt').textContent='Version 5 · '+SONGS.length+' songs';
+$('verTxt').textContent='Version 6 · '+SONGS.length+' songs';
 drawTitle();
 }
 </script>
