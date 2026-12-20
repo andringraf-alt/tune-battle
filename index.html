@@ -50,11 +50,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(620px)}}
 .mon{position:absolute;transition:transform .25s,opacity .4s,filter .3s}
 .mon svg{width:100%;height:100%;overflow:visible}
-#foe{right:8%;top:6%;width:36%;aspect-ratio:1}
-#me{left:6%;bottom:6%;width:42%;aspect-ratio:1}
+#foe,#dFoe{right:8%;top:6%;width:36%;aspect-ratio:1}
+#me,#dMe{left:6%;bottom:6%;width:42%;aspect-ratio:1}
 .hud{position:absolute;background:#fffef2;border:3px solid #222;border-radius:10px 10px 10px 2px;padding:6px 10px 8px;width:50%;font-size:14px;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
-#foeHud{left:4%;top:7%}
-#meHud{right:4%;bottom:12%;border-radius:10px 10px 2px 10px}
+#foeHud,#dFoeHud{left:4%;top:7%}
+#meHud,#dMeHud{right:4%;bottom:12%;border-radius:10px 10px 2px 10px}
 .hud .nm{display:flex;justify-content:space-between;gap:4px;font-size:9px;line-height:1.3}
 .hud .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:9px;background:#555;border-radius:6px;margin-top:6px;padding:2px;display:flex;align-items:center;gap:4px}
@@ -119,6 +119,38 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #log{width:100%;max-height:30vh;overflow:auto;text-align:left;font-size:14px;background:#ffffff10;border-radius:12px;padding:8px 12px}
 #log div{padding:4px 0;border-bottom:1px solid #ffffff18}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;display:none;z-index:10;max-width:90vw}
+/* modes + multiplayer */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.go.alt{background:#fff;font-size:11px;line-height:1.5;padding:14px 8px}
+#lobby{background:var(--navy);color:#fff;padding:24px 18px;gap:16px;align-items:stretch;text-align:center;overflow-y:auto}
+#lobby h2{color:var(--yel);font-size:20px;margin:12px 0 0}
+#lobby p{margin:0}
+#lobbyBtns{display:flex;flex-direction:column;gap:14px}
+.or{opacity:.75;font-size:14px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#codeIn{font:24px "Press Start 2P",monospace;text-transform:uppercase;text-align:center;padding:12px;border-radius:14px;border:4px solid #222;min-height:60px;width:100%;color:var(--ink);background:#fff}
+#codeShow{display:flex;flex-direction:column;align-items:center;gap:12px}
+#codeShow[hidden],#lobbyBtns[hidden]{display:none}
+.code{font-size:36px;letter-spacing:6px;color:var(--yel);background:#ffffff14;border-radius:16px;padding:18px 20px}
+.small{font-size:13px;opacity:.7}
+#lobbyBack{align-self:center;margin-top:auto}
+#duel{background:var(--paper)}
+.p2{display:none;background:#2b2b2b;padding:8px 10px;border-bottom:5px solid #222}
+#duel.local .p2{display:block}
+.rot{transform:rotate(180deg)}
+.p2lab{color:var(--yel);font-size:9px;margin:0 0 6px}
+#duel.local .field{min-height:150px}
+#duel.local .opt{min-height:50px;font-size:13px;padding-top:6px;padding-bottom:6px}
+#duel.local .msg{min-height:48px;font-size:14px;padding:8px 12px}
+.opt.picked{outline:4px solid var(--yel);outline-offset:-5px}
+.evolving{animation:flash .25s 6 alternate}
+#dover{background:var(--navy);color:#fff;align-items:stretch;justify-content:center;text-align:center;gap:16px;padding:24px}
+#dover h2{font-size:24px;color:var(--yel);margin:0}
+.dmons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dmons div{background:#ffffff14;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.6}
+.dmons div.win{opacity:1;outline:4px solid var(--yel)}
+.dmons svg{width:100%;max-width:150px;aspect-ratio:1}
+.dmons b{font-family:"Press Start 2P";font-size:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -137,11 +169,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <h2 class="px">Song types</h2>
     <div class="cats" id="cats"></div>
   </div>
-  <button class="go px" id="startBtn">START</button>
+  <button class="go px" id="startBtn">SOLO</button>
+  <div class="two"><button class="go alt px" id="localBtn">2 PLAYERS<br>1 PHONE</button><button class="go alt px" id="onlineBtn">ONLINE<br>DUEL</button></div>
   <p class="best" id="bestTxt"></p>
   <button class="chip" id="checkBtn" style="align-self:center">Sound check</button>
   <div class="panel" id="checkOut" hidden style="font-size:14px;line-height:1.5"></div>
-  <p class="best" style="font-size:12px">Version 3</p>
+  <p class="best" style="font-size:12px" id="verTxt">Version 4 · ${N} songs</p>
 </section>
 
 <section id="battle" class="screen">
@@ -160,6 +193,44 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <div class="opts" id="opts"></div>
     <button class="next px" id="nextBtn" hidden>NEXT ▶</button>
   </div>
+</section>
+
+<section id="lobby" class="screen">
+  <h2 class="px">ONLINE DUEL</h2>
+  <p id="lobbyMsg"></p>
+  <div id="codeShow" hidden><div class="code px" id="codeTxt"></div><button class="chip" id="copyCode">Copy code</button></div>
+  <div id="lobbyBtns">
+    <button class="go px" id="hostBtn">CREATE ROOM</button>
+    <div class="or">or join a friend's room</div>
+    <div class="join"><input id="codeIn" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="go px" id="joinBtn">JOIN</button></div>
+  </div>
+  <p class="small">You play with the partner you picked on the title screen. The host's song types are used.</p>
+  <button class="chip" id="lobbyBack">Back</button>
+</section>
+
+<section id="duel" class="screen">
+  <div class="p2"><div class="rot"><p class="p2lab px" id="p2Label"></p><div class="opts" id="dOpts2"></div></div></div>
+  <div class="top px"><span id="dScore"></span><button class="q px" id="dQuit">QUIT</button></div>
+  <div class="field" id="dField">
+    <div class="cloud" style="top:8%;width:70px"></div>
+    <div class="cloud" style="top:22%;width:50px;animation-delay:-14s"></div>
+    <div class="hud" id="dFoeHud"><div class="nm px"><span id="dFoeName"></span></div><div class="bar"><b>HP</b><i><u id="dFoeHp"></u></i></div><div class="xp" id="dFoeXp"></div></div>
+    <div class="mon bob" id="dFoe"></div>
+    <div class="mon bob" id="dMe"></div>
+    <div class="hud" id="dMeHud"><div class="nm px"><span id="dMeName"></span></div><div class="bar"><b>HP</b><i><u id="dMeHp"></u></i></div><div class="xp" id="dMeXp"></div></div>
+  </div>
+  <div class="bottom">
+    <div class="msg"><p id="dMsg"></p><button class="play" id="dPlay" aria-label="Play song">▶</button></div>
+    <div class="timer"><u id="dTimer"></u></div>
+    <div class="opts" id="dOpts"></div>
+  </div>
+</section>
+
+<section id="dover" class="screen">
+  <h2 class="px" id="dOverTitle"></h2>
+  <div class="dmons" id="dOverMons"></div>
+  <button class="go px" id="rematchBtn">REMATCH</button>
+  <button class="go alt px" id="dMenuBtn">MENU</button>
 </section>
 
 <section id="over" class="screen">
@@ -182,101 +253,287 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <script>
 {
 /* ================= SONGS =================
-   t = answer shown, a = artist/source line, q = iTunes search query, c = category */
-const SONGS = [
- // video games
- ['Super Mario Bros. Theme','Super Mario Bros.','super mario bros theme koji kondo','game'],
- ['The Legend of Zelda Theme','The Legend of Zelda','legend of zelda main theme','game'],
- ['Tetris Theme (Korobeiniki)','Tetris','tetris theme korobeiniki','game'],
- ['Halo Theme','Halo','halo theme mjolnir mix','game'],
- ['Green Hill Zone','Sonic the Hedgehog','green hill zone sonic','game'],
- ['Sweden','Minecraft','sweden c418','game'],
- ['Megalovania','Undertale','megalovania toby fox','game'],
- ['Dragonborn','Skyrim','dragonborn jeremy soule skyrim','game'],
- ["Guile's Theme",'Street Fighter II',"guile's theme street fighter",'game'],
- ['Still Alive','Portal','still alive portal jonathan coulton','game'],
- ['Gourmet Race','Kirby Super Star','gourmet race kirby','game'],
- ['DK Island Swing','Donkey Kong Country','dk island swing','game'],
- ['Techno Syndrome','Mortal Kombat','techno syndrome mortal kombat immortals','game'],
- ['Prelude','Final Fantasy','final fantasy prelude uematsu','game'],
- ["Zelda's Lullaby",'Ocarina of Time',"zelda's lullaby",'game'],
- ['Song of Storms','Ocarina of Time','song of storms zelda','game'],
- ['Baba Yetu','Civilization IV','baba yetu christopher tin','game'],
- ['One-Winged Angel','Final Fantasy VII','one winged angel final fantasy','game'],
- ['Wii Shop Channel','Wii','wii shop channel theme','game'],
- ['Pokémon Battle Theme','Pokémon Red & Blue','pokemon red blue wild battle theme','game'],
- // movies
- ['Star Wars Main Title','Star Wars','star wars main title john williams','movie'],
- ['The Imperial March','Star Wars','imperial march john williams','movie'],
- ['Jurassic Park Theme','Jurassic Park','jurassic park theme john williams','movie'],
- ["Hedwig's Theme",'Harry Potter',"hedwig's theme john williams",'movie'],
- ["He's a Pirate",'Pirates of the Caribbean',"he's a pirate klaus badelt",'movie'],
- ['My Heart Will Go On','Titanic','my heart will go on celine dion','movie'],
- ['Gonna Fly Now','Rocky','gonna fly now bill conti','movie'],
- ['Ghostbusters','Ghostbusters','ghostbusters ray parker jr','movie'],
- ['Mission: Impossible Theme','Mission: Impossible','mission impossible theme lalo schifrin','movie'],
- ['James Bond Theme','James Bond','james bond theme monty norman','movie'],
- ['Raiders March','Indiana Jones','raiders march john williams','movie'],
- ['Back to the Future','Back to the Future','back to the future alan silvestri main theme','movie'],
- ['Jaws Theme','Jaws','jaws main title john williams','movie'],
- ['Let It Go','Frozen','let it go idina menzel','movie'],
- ['Circle of Life','The Lion King','circle of life lion king','movie'],
- ['Danger Zone','Top Gun','danger zone kenny loggins','movie'],
- ["You've Got a Friend in Me",'Toy Story',"you've got a friend in me randy newman",'movie'],
- ['The Pink Panther Theme','The Pink Panther','pink panther theme henry mancini','movie'],
- ['The Avengers Theme','The Avengers','the avengers alan silvestri','movie'],
- ["We Don't Talk About Bruno",'Encanto',"we don't talk about bruno",'movie'],
- ['All Star','Shrek','all star smash mouth','movie'],
- ['Time','Inception','time hans zimmer inception','movie'],
- ['Eye of the Tiger','Rocky III','eye of the tiger survivor','movie'],
- ['Married Life','Up','married life michael giacchino','movie'],
- // anime
- ['Pokémon Theme','Pokémon','pokemon theme jason paige','anime'],
- ['Blue Bird','Naruto Shippuden','blue bird ikimonogakari','anime'],
- ['Guren no Yumiya','Attack on Titan','guren no yumiya linked horizon','anime'],
- ['Cha-La Head-Cha-La','Dragon Ball Z','cha-la head-cha-la hironobu kageyama','anime'],
- ['Moonlight Densetsu','Sailor Moon','moonlight densetsu','anime'],
- ['Tank!','Cowboy Bebop','tank seatbelts','anime'],
- ["A Cruel Angel's Thesis",'Neon Genesis Evangelion','cruel angel thesis yoko takahashi','anime'],
- ['Gurenge','Demon Slayer','gurenge lisa','anime'],
- ['Kaikai Kitan','Jujutsu Kaisen','kaikai kitan eve','anime'],
- ['Unravel','Tokyo Ghoul','unravel tk from ling tosite sigure','anime'],
- ['The World','Death Note','the world nightmare death note','anime'],
- ['We Are!','One Piece','we are hiroshi kitadani one piece','anime'],
- ['The Day','My Hero Academia','the day porno graffitti','anime'],
- ['Again','Fullmetal Alchemist: Brotherhood','again yui','anime'],
- ['Kick Back','Chainsaw Man','kick back kenshi yonezu','anime'],
- ['Mixed Nuts','Spy x Family','mixed nuts official hige dandism','anime'],
- ['Butter-Fly','Digimon Adventure','butter-fly kouji wada','anime'],
- ['Crossing Field','Sword Art Online','crossing field lisa','anime'],
- ['Idol','Oshi no Ko','idol yoasobi','anime'],
- ['Yuusha','Frieren','yuusha yoasobi','anime'],
- ['Asterisk','Bleach','asterisk orange range','anime'],
- ['Inferno','Fire Force','inferno mrs green apple','anime'],
- // tv
- ["I'll Be There for You",'Friends',"i'll be there for you rembrandts",'tv'],
- ['Game of Thrones Main Title','Game of Thrones','game of thrones main title ramin djawadi','tv'],
- ['The Simpsons Theme','The Simpsons','the simpsons theme danny elfman','tv'],
- ['Stranger Things Theme','Stranger Things','stranger things kyle dixon michael stein','tv'],
- ['Yo Home to Bel-Air','The Fresh Prince of Bel-Air','fresh prince of bel-air theme','tv'],
- ['The Office Theme','The Office','the office theme jay ferguson','tv'],
- ['SpongeBob SquarePants Theme','SpongeBob SquarePants','spongebob squarepants theme song','tv'],
- ['The X-Files Theme','The X-Files','x-files theme mark snow','tv'],
- ['Doctor Who Theme','Doctor Who','doctor who theme','tv'],
- ['History of Everything','The Big Bang Theory','history of everything barenaked ladies','tv'],
- ['Where Everybody Knows Your Name','Cheers','where everybody knows your name gary portnoy','tv'],
- ['Everywhere You Look','Full House','everywhere you look jesse frederick','tv'],
- ['Go Go Power Rangers','Power Rangers','go go power rangers ron wasserman','tv'],
- ['The Addams Family Theme','The Addams Family','addams family theme vic mizzy','tv'],
- ['Gravity Falls Main Title','Gravity Falls','gravity falls main title brad breeck','tv'],
- ['Woke Up This Morning','The Sopranos','woke up this morning alabama 3','tv'],
- ['Succession Main Title','Succession','succession main title nicholas britell','tv'],
- ['The Mandalorian','The Mandalorian','the mandalorian ludwig goransson','tv'],
- ['Phineas and Ferb Theme','Phineas and Ferb','phineas and ferb theme bowling for soup','tv'],
- ['Teenage Mutant Ninja Turtles','TMNT','teenage mutant ninja turtles theme','tv'],
- ['Breaking Bad Main Title','Breaking Bad','breaking bad main title theme dave porter','tv'],
- ['Scooby-Doo, Where Are You!','Scooby-Doo','scooby doo where are you theme','tv'],
-].map(([t,a,q,c],id)=>({id,t,a,q,c}));
+   One song per line: answer shown | where it's from | search words used to find the clip */
+const LIB = {
+game:`Super Mario Bros. Theme|Super Mario Bros.|super mario bros theme koji kondo
+The Legend of Zelda Theme|The Legend of Zelda|legend of zelda main theme
+Tetris Theme (Korobeiniki)|Tetris|tetris theme korobeiniki
+Halo Theme|Halo|halo theme mjolnir mix
+Green Hill Zone|Sonic the Hedgehog|green hill zone sonic
+Sweden|Minecraft|sweden c418
+Wet Hands|Minecraft|wet hands c418
+Megalovania|Undertale|megalovania toby fox
+Hopes and Dreams|Undertale|hopes and dreams toby fox
+Dragonborn|Skyrim|dragonborn jeremy soule skyrim
+Guile's Theme|Street Fighter II|guile's theme street fighter
+Still Alive|Portal|still alive portal jonathan coulton
+Gourmet Race|Kirby Super Star|gourmet race kirby
+DK Island Swing|Donkey Kong Country|dk island swing
+Gangplank Galleon|Donkey Kong Country|gangplank galleon
+Techno Syndrome|Mortal Kombat|techno syndrome mortal kombat immortals
+Prelude|Final Fantasy|final fantasy prelude uematsu
+One-Winged Angel|Final Fantasy VII|one winged angel final fantasy
+To Zanarkand|Final Fantasy X|to zanarkand uematsu
+Zelda's Lullaby|Ocarina of Time|zelda's lullaby
+Song of Storms|Ocarina of Time|song of storms zelda
+Gerudo Valley|Ocarina of Time|gerudo valley zelda
+Saria's Song|Ocarina of Time|saria's song lost woods
+Song of Healing|Majora's Mask|song of healing majora's mask
+Breath of the Wild Main Theme|Breath of the Wild|breath of the wild main theme
+Baba Yetu|Civilization IV|baba yetu christopher tin
+Wii Shop Channel|Wii|wii shop channel theme
+Mii Channel|Wii|mii channel theme
+Wii Sports Theme|Wii Sports|wii sports theme
+Pokémon Battle Theme|Pokémon Red & Blue|pokemon red blue wild battle theme
+Pallet Town Theme|Pokémon Red & Blue|pallet town theme pokemon
+Pokémon Center Theme|Pokémon|pokemon center theme
+Animal Crossing Main Theme|Animal Crossing: New Horizons|animal crossing new horizons main theme
+Bob-omb Battlefield|Super Mario 64|bob-omb battlefield super mario 64
+Slider|Super Mario 64|slider super mario 64
+Super Mario World Overworld|Super Mario World|super mario world overworld theme
+Gusty Garden Galaxy|Super Mario Galaxy|gusty garden galaxy
+Jump Up, Super Star!|Super Mario Odyssey|jump up super star
+Rainbow Road|Mario Kart|rainbow road mario kart
+Smash Bros. Brawl Main Theme|Super Smash Bros. Brawl|super smash bros brawl main theme
+Dearly Beloved|Kingdom Hearts|dearly beloved kingdom hearts
+Simple and Clean|Kingdom Hearts|simple and clean utada hikaru
+Snake Eater|Metal Gear Solid 3|snake eater cynthia harrell
+Corridors of Time|Chrono Trigger|corridors of time chrono trigger
+Last Surprise|Persona 5|last surprise persona 5
+Aria of the Soul|Persona|aria of the soul persona
+The Witcher 3 Main Theme|The Witcher 3|witcher 3 wild hunt main theme
+At Doom's Gate|Doom|at doom's gate e1m1
+Rip & Tear|Doom (2016)|rip and tear mick gordon
+Live and Learn|Sonic Adventure 2|live and learn crush 40
+Escape from the City|Sonic Adventure 2|escape from the city sonic
+His World|Sonic the Hedgehog (2006)|his world crush 40
+Angry Birds Theme|Angry Birds|angry birds theme
+Elden Ring Main Theme|Elden Ring|elden ring main theme
+Gwyn, Lord of Cinder|Dark Souls|gwyn lord of cinder
+Far Away|Red Dead Redemption|far away jose gonzalez
+That's the Way It Is|Red Dead Redemption 2|that's the way it is daniel lanois
+Ezio's Family|Assassin's Creed II|ezio's family jesper kyd
+Build That Wall|Bastion|build that wall darren korb
+Resurrections|Celeste|resurrections lena raine
+City of Tears|Hollow Knight|city of tears christopher larkin
+Stardew Valley Overture|Stardew Valley|stardew valley overture
+Overworld Day|Terraria|terraria overworld day
+I Don't Want to Set the World on Fire|Fallout 3|i don't want to set the world on fire ink spots
+Floral Fury|Cuphead|floral fury cuphead
+GTA San Andreas Theme|Grand Theft Auto: San Andreas|grand theft auto san andreas theme`,
+
+movie:`Star Wars Main Title|Star Wars|star wars main title john williams
+The Imperial March|Star Wars: The Empire Strikes Back|imperial march john williams
+Jurassic Park Theme|Jurassic Park|jurassic park theme john williams
+Hedwig's Theme|Harry Potter|hedwig's theme john williams
+He's a Pirate|Pirates of the Caribbean|he's a pirate klaus badelt
+My Heart Will Go On|Titanic|my heart will go on celine dion
+Gonna Fly Now|Rocky|gonna fly now bill conti
+Eye of the Tiger|Rocky III|eye of the tiger survivor
+Ghostbusters|Ghostbusters|ghostbusters ray parker jr
+Mission: Impossible Theme|Mission: Impossible|mission impossible theme lalo schifrin
+James Bond Theme|Dr. No|james bond theme monty norman
+Skyfall|Skyfall|skyfall adele
+Raiders March|Indiana Jones|raiders march john williams
+Back to the Future|Back to the Future|back to the future alan silvestri main theme
+Jaws Theme|Jaws|jaws main title john williams
+E.T. Flying Theme|E.T. the Extra-Terrestrial|e.t. flying theme john williams
+Let It Go|Frozen|let it go idina menzel
+Into the Unknown|Frozen II|into the unknown idina menzel
+Circle of Life|The Lion King|circle of life lion king
+Hakuna Matata|The Lion King (1994)|hakuna matata lion king
+Can You Feel the Love Tonight|The Lion King (Elton John)|can you feel the love tonight elton john
+A Whole New World|Aladdin|a whole new world aladdin
+Under the Sea|The Little Mermaid|under the sea little mermaid
+How Far I'll Go|Moana|how far i'll go auli'i cravalho
+You're Welcome|Moana (Maui)|you're welcome dwayne johnson
+Remember Me|Coco|remember me coco
+We Don't Talk About Bruno|Encanto|we don't talk about bruno
+Beauty and the Beast|Beauty and the Beast|tale as old as time beauty and the beast
+Supercalifragilisticexpialidocious|Mary Poppins|supercalifragilisticexpialidocious
+Somewhere Over the Rainbow|The Wizard of Oz|over the rainbow judy garland
+Danger Zone|Top Gun|danger zone kenny loggins
+You've Got a Friend in Me|Toy Story|you've got a friend in me randy newman
+The Pink Panther Theme|The Pink Panther|pink panther theme henry mancini
+The Avengers Theme|The Avengers|the avengers alan silvestri
+All Star|Shrek|all star smash mouth
+Time|Inception|time hans zimmer inception
+Cornfield Chase|Interstellar|cornfield chase hans zimmer
+Why So Serious?|The Dark Knight|why so serious hans zimmer
+Now We Are Free|Gladiator|now we are free lisa gerrard
+Concerning Hobbits|The Fellowship of the Ring|concerning hobbits howard shore
+May It Be|The Lord of the Rings|may it be enya
+Married Life|Up|married life michael giacchino
+Le Festin|Ratatouille|le festin camille
+Shallow|A Star Is Born|shallow lady gaga bradley cooper
+City of Stars|La La Land|city of stars ryan gosling
+This Is Me|The Greatest Showman|this is me keala settle
+Happy|Despicable Me 2|happy pharrell williams
+Everything Is Awesome|The Lego Movie|everything is awesome tegan and sara
+Can't Stop the Feeling!|Trolls|can't stop the feeling justin timberlake
+See You Again|Furious 7|see you again wiz khalifa
+Stayin' Alive|Saturday Night Fever|stayin alive bee gees
+(I've Had) The Time of My Life|Dirty Dancing|time of my life bill medley jennifer warnes
+Don't You (Forget About Me)|The Breakfast Club|don't you forget about me simple minds
+Footloose|Footloose|footloose kenny loggins
+Flashdance... What a Feeling|Flashdance|what a feeling irene cara
+I Will Always Love You|The Bodyguard|i will always love you whitney houston
+Lose Yourself|8 Mile|lose yourself eminem
+Men in Black|Men in Black|men in black will smith
+Halloween Theme|Halloween|halloween theme john carpenter
+Love Theme from The Godfather|The Godfather|godfather love theme nino rota
+The Good, the Bad and the Ugly|The Good, the Bad and the Ugly|the good the bad and the ugly ennio morricone
+Chariots of Fire|Chariots of Fire|chariots of fire vangelis
+Sunflower|Spider-Man: Into the Spider-Verse|sunflower post malone swae lee
+What Was I Made For?|Barbie|what was i made for billie eilish
+I'm Just Ken|Barbie (Ken)|i'm just ken ryan gosling
+Hooked on a Feeling|Guardians of the Galaxy|hooked on a feeling blue swede
+Mamma Mia|Mamma Mia!|mamma mia abba
+You're the One That I Want|Grease|you're the one that i want travolta newton-john
+Golden|KPop Demon Hunters|golden huntrix kpop demon hunters
+Defying Gravity|Wicked|defying gravity cynthia erivo`,
+
+anime:`Pokémon Theme|Pokémon|pokemon theme jason paige
+2.B.A. Master|Pokémon (Season 2)|2.b.a. master pokemon
+Pokémon Johto|Pokémon: The Johto Journeys|pokemon johto theme
+Blue Bird|Naruto Shippuden|blue bird ikimonogakari
+Silhouette|Naruto Shippuden (OP16)|silhouette kana-boon
+GO!!!|Naruto|go!!! flow naruto
+Haruka Kanata|Naruto (OP2)|haruka kanata asian kung-fu generation
+Guren no Yumiya|Attack on Titan|guren no yumiya linked horizon
+Shinzou wo Sasageyo!|Attack on Titan Season 2|shinzou wo sasageyo linked horizon
+Red Swan|Attack on Titan Season 3|red swan yoshiki hyde
+The Rumbling|Attack on Titan: The Final Season|the rumbling sim
+Cha-La Head-Cha-La|Dragon Ball Z|cha-la head-cha-la hironobu kageyama
+Dragon Soul|Dragon Ball Z Kai|dragon soul takayoshi tanimoto
+Limit Break x Survivor|Dragon Ball Super|limit break x survivor kazuya yoshii
+Moonlight Densetsu|Sailor Moon|moonlight densetsu
+Tank!|Cowboy Bebop|tank seatbelts
+A Cruel Angel's Thesis|Neon Genesis Evangelion|cruel angel thesis yoko takahashi
+Gurenge|Demon Slayer|gurenge lisa
+Homura|Demon Slayer: Mugen Train|homura lisa
+Zankyou Sanka|Demon Slayer: Entertainment District|zankyou sanka aimer
+Kaikai Kitan|Jujutsu Kaisen|kaikai kitan eve
+Specialz|Jujutsu Kaisen Season 2|specialz king gnu
+Ao no Sumika|Jujutsu Kaisen: Hidden Inventory|ao no sumika tatsuya kitani
+Unravel|Tokyo Ghoul|unravel tk from ling tosite sigure
+The World|Death Note|the world nightmare death note
+We Are!|One Piece|we are hiroshi kitadani one piece
+Believe|One Piece (OP2)|believe folder5 one piece
+Overtaken|One Piece (score)|overtaken one piece kohei tanaka
+New Genesis|One Piece Film: Red|new genesis ado
+The Day|My Hero Academia|the day porno graffitti
+Peace Sign|My Hero Academia Season 2|peace sign kenshi yonezu
+Odd Future|My Hero Academia Season 3|odd future uverworld
+Again|Fullmetal Alchemist: Brotherhood|again yui
+Golden Time Lover|Fullmetal Alchemist: Brotherhood (OP3)|golden time lover sukima switch
+Ready Steady Go|Fullmetal Alchemist|ready steady go l'arc-en-ciel
+Melissa|Fullmetal Alchemist (OP1)|melissa porno graffitti
+Kick Back|Chainsaw Man|kick back kenshi yonezu
+Mixed Nuts|Spy x Family|mixed nuts official hige dandism
+Butter-Fly|Digimon Adventure|butter-fly kouji wada
+Crossing Field|Sword Art Online|crossing field lisa
+Ignite|Sword Art Online II|ignite eir aoi
+Idol|Oshi no Ko|idol yoasobi
+Yuusha|Frieren|yuusha yoasobi
+Asterisk|Bleach|asterisk orange range
+Rolling Star|Bleach (OP5)|rolling star yui
+Inferno|Fire Force|inferno mrs green apple
+Hikaru Nara|Your Lie in April|hikaru nara goose house
+Sorairo Days|Gurren Lagann|sorairo days shoko nakagawa
+Colors|Code Geass|colors flow code geass
+Lilium|Elfen Lied|lilium elfen lied
+Fukai Mori|InuYasha|fukai mori do as infinity
+Sparkle|Your Name|sparkle radwimps
+Zenzenzense|Your Name (trailer song)|zenzenzense radwimps
+Grand Escape|Weathering with You|grand escape radwimps
+Merry-Go-Round of Life|Howl's Moving Castle|merry go round of life joe hisaishi
+My Neighbor Totoro|My Neighbor Totoro|my neighbor totoro theme
+One Summer's Day|Spirited Away|one summer's day joe hisaishi
+Bling-Bang-Bang-Born|Mashle|bling-bang-bang-born creepy nuts
+Otonoke|Dandadan|otonoke creepy nuts
+Kawaki wo Ameku|Domestic Girlfriend|kawaki wo ameku minami
+This Game|No Game No Life|this game konomi suzuki
+Brave Shine|Fate/stay night: Unlimited Blade Works|brave shine aimer
+Oath Sign|Fate/Zero|oath sign lisa
+Connect|Puella Magi Madoka Magica|connect claris
+Kimi no Shiranai Monogatari|Bakemonogatari|kimi no shiranai monogatari supercell
+God Knows...|The Melancholy of Haruhi Suzumiya|god knows hirano aya
+Hare Hare Yukai|The Melancholy of Haruhi Suzumiya (ED)|hare hare yukai
+Duvet|Serial Experiments Lain|duvet boa
+Seishun Complex|Bocchi the Rock!|seishun complex kessoku band
+Yu-Gi-Oh! Theme|Yu-Gi-Oh!|yu-gi-oh theme song
+Let It Rip|Beyblade|let it rip beyblade`,
+
+tv:`I'll Be There for You|Friends|i'll be there for you rembrandts
+Game of Thrones Main Title|Game of Thrones|game of thrones main title ramin djawadi
+House of the Dragon Main Title|House of the Dragon|house of the dragon main title ramin djawadi
+Westworld Main Title|Westworld|westworld main title ramin djawadi
+The Simpsons Theme|The Simpsons|the simpsons theme danny elfman
+Futurama Theme|Futurama|futurama theme
+Family Guy Theme|Family Guy|family guy theme song
+Stranger Things Theme|Stranger Things|stranger things kyle dixon michael stein
+Yo Home to Bel-Air|The Fresh Prince of Bel-Air|fresh prince of bel-air theme
+The Office Theme|The Office|the office theme jay ferguson
+SpongeBob SquarePants Theme|SpongeBob SquarePants|spongebob squarepants theme song
+The X-Files Theme|The X-Files|x-files theme mark snow
+Doctor Who Theme|Doctor Who|doctor who theme
+Sherlock Theme|Sherlock|sherlock theme david arnold
+History of Everything|The Big Bang Theory|history of everything barenaked ladies
+Where Everybody Knows Your Name|Cheers|where everybody knows your name gary portnoy
+Everywhere You Look|Full House|everywhere you look jesse frederick
+Thank You for Being a Friend|The Golden Girls|thank you for being a friend golden girls
+Happy Days|Happy Days|happy days theme
+Go Go Power Rangers|Power Rangers|go go power rangers ron wasserman
+The Addams Family Theme|The Addams Family|addams family theme vic mizzy
+Gravity Falls Main Title|Gravity Falls|gravity falls main title brad breeck
+Woke Up This Morning|The Sopranos|woke up this morning alabama 3
+Succession Main Title|Succession|succession main title nicholas britell
+The Mandalorian|The Mandalorian|the mandalorian ludwig goransson
+Phineas and Ferb Theme|Phineas and Ferb|phineas and ferb theme bowling for soup
+Teenage Mutant Ninja Turtles|Teenage Mutant Ninja Turtles|teenage mutant ninja turtles theme
+Breaking Bad Main Title|Breaking Bad|breaking bad main title theme dave porter
+Scooby-Doo, Where Are You!|Scooby-Doo|scooby doo where are you theme
+Hawaii Five-O|Hawaii Five-O|hawaii five-o theme the ventures
+Batman Theme|Batman (1966)|batman theme neal hefti
+Twin Peaks Theme|Twin Peaks|twin peaks theme angelo badalamenti
+Seinfeld Theme|Seinfeld|seinfeld theme
+The Muppet Show Theme|The Muppet Show|muppet show theme
+Sesame Street Theme|Sesame Street|sesame street theme
+Rugrats Theme|Rugrats|rugrats theme
+DuckTales Theme|DuckTales|ducktales theme
+Teen Titans Theme|Teen Titans|teen titans theme puffy amiyumi
+Adventure Time Theme|Adventure Time|adventure time theme
+We Are the Crystal Gems|Steven Universe|we are the crystal gems
+Yahoo|King of the Hill|king of the hill theme the refreshments
+Boss of Me|Malcolm in the Middle|boss of me they might be giants
+Superman|Scrubs|superman lazlo bane
+Hey Beautiful|How I Met Your Mother|hey beautiful the solids
+In the Street|That '70s Show|in the street cheap trick
+Where You Lead|Gilmore Girls|where you lead carole king
+California|The O.C.|california phantom planet
+I Don't Want to Wait|Dawson's Creek|i don't want to wait paula cole
+Save Me|Smallville|save me remy zero
+Far From Any Road|True Detective|far from any road the handsome family
+Red Right Hand|Peaky Blinders|red right hand nick cave
+Downton Abbey Theme|Downton Abbey|downton abbey suite john lunn
+The Last of Us Theme|The Last of Us|the last of us gustavo santaolalla
+Ted Lasso Theme|Ted Lasso|ted lasso theme marcus mumford
+Pink Soldiers|Squid Game|pink soldiers squid game
+Goo Goo Muck|Wednesday|goo goo muck the cramps
+Bluey Theme Tune|Bluey|bluey theme tune
+PAW Patrol Theme|PAW Patrol|paw patrol theme
+Peppa Pig Theme|Peppa Pig|peppa pig theme
+The Best of Both Worlds|Hannah Montana|best of both worlds hannah montana
+Leave It All to Me|iCarly|leave it all to me miranda cosgrove
+Make It Shine|Victorious|make it shine victoria justice
+X-Men Theme|X-Men: The Animated Series|x-men animated series theme
+Knight Rider Theme|Knight Rider|knight rider theme
+The A-Team Theme|The A-Team|a-team theme
+Miami Vice Theme|Miami Vice|miami vice theme jan hammer
+Star Trek Theme|Star Trek|star trek theme alexander courage`,
+};
+const SONGS = Object.entries(LIB).flatMap(([c,txt])=>txt.trim().split('\n').map(l=>{const[t,a,q]=l.split('|');return{t,a,q,c}})).map((s,id)=>({...s,id}));
 
 const CATS={all:'All',game:'Games',movie:'Movies',anime:'Anime',tv:'TV shows'};
 const CAT_COLOR={game:'#2a75bb',movie:'#e3350d',anime:'#ff6fb5',tv:'#7a4ee0'};
@@ -423,8 +680,9 @@ function stopAudio(fade){
 }
 async function playSong(){
   clearInterval(fadeT);audio.volume=1;
-  try{await audio.play();$('playBtn').classList.remove('pulse');$('playBtn').textContent='↻'}
-  catch(e){$('playBtn').classList.add('pulse');$('playBtn').textContent='▶';setMsg('Tap ▶ to hear the song!')}
+  const btn=D?$('dPlay'):$('playBtn');
+  try{await audio.play();btn.classList.remove('pulse');btn.textContent='↻'}
+  catch(e){btn.classList.add('pulse');btn.textContent='▶';(D?dMsg:setMsg)('Tap ▶ to hear the song!')}
 }
 
 /* ================= GAME ================= */
@@ -560,16 +818,16 @@ function gameOver(){
 }
 
 /* ================= EVENTS ================= */
-$('startBtn').onclick=()=>{unlock();newGame()};
+$('startBtn').onclick=()=>{unlock();leaveDuel();newGame()};
 $('againBtn').onclick=()=>{show('title');drawTitle()};
 $('quitBtn').onclick=()=>{roundToken++;clearTimeout(timeoutT);stopAudio();gameOver()};
 $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)};
 $('nextBtn').onclick=()=>{unlock();nextRound()};
 $('playBtn').onclick=()=>{unlock();if(G?.retry){G.retry=false;G.bad?.clear();nextRound();return}
   if(!G?.song)return;audio.currentTime=0;playSong();};
-audio.addEventListener('ended',()=>{$('playBtn').textContent='↻'});
+audio.addEventListener('ended',()=>{$('playBtn').textContent='↻';$('dPlay').textContent='↻'});
 audio.addEventListener('error',()=>{ // a clip that won't play: drop it and move on
-  if(!G||!G.song||G.answered||audio.src.startsWith('data:'))return;
+  if(D||!G||!G.song||G.answered||audio.src.startsWith('data:'))return;
   (G.bad||(G.bad=new Set())).add(G.song.id);G.used.delete(G.song.id);G.answered=true;stopTimer();
   setMsg('That song wouldn\'t play. Skipping it…');setTimeout(nextRound,1200);
 });
@@ -593,6 +851,301 @@ $('checkBtn').onclick=async()=>{
   }else lines.push('No source worked. Try turning off content blockers, VPN or Private Relay for this site.');
   out.textContent=lines.join('\n');
 };
+/* ================= MULTIPLAYER =================
+   Modes: 'local' (two players, one phone) or online 'host' / 'guest' (PeerJS, room code).
+   The host (or the local phone) runs the rules; the guest only shows what it is told. */
+const DUEL_EVOLVE=[2,4];               // correct answers in a row to evolve in a duel
+const DUEL_DMG=[30,35,40];             // damage by attacker's stage
+const PEER_JS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+let D=null;
+
+function mkPlayer(st){return{starter:st,stage:0,hp:100,streak:0,wins:0}}
+function pMon(p){return STARTERS[p.starter][p.stage]}
+function pName(pi){
+  if(D.mode==='local')return pi===0?'P1':'P2';
+  return pi===D.me?'YOU':'RIVAL';
+}
+function send(m){try{if(D&&D.conn&&D.conn.open)D.conn.send(m)}catch(e){}}
+const pOwn=pi=>D.mode==='local'?pName(pi)+"'s":pi===D.me?'Your':"Rival's";
+const authority=()=>D&&(D.mode==='local'||D.mode==='host');
+
+/* ---------- lobby ---------- */
+function loadPeer(){
+  if(window.Peer)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src=PEER_JS;s.onload=res;
+    s.onerror=()=>rej(new Error('Could not load the online library. Check your connection.'));document.head.appendChild(s)});
+}
+const lobbyMsg=t=>{$('lobbyMsg').textContent=t};
+function openLobby(){show('lobby');$('codeShow').hidden=true;$('lobbyBtns').hidden=false;lobbyMsg('Play against a friend on another phone.')}
+function leaveDuel(){
+  if(!D)return;
+  D.dead=true;clearTimeout(D.rt);clearTimeout(D.grace);clearTimeout(D.nextT);clearTimeout(timeoutT);
+  stopAudio();
+  try{D.conn&&D.conn.close()}catch(e){}
+  try{D.peer&&D.peer.destroy()}catch(e){}
+  D=null;
+}
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:5},()=>A[Math.random()*A.length|0]).join('')}
+
+async function hostRoom(){
+  unlock();leaveDuel();
+  D={mode:'host',me:0,used:new Set(),bad:new Set(),n:0};
+  const d=D;
+  lobbyMsg('Creating room…');$('lobbyBtns').hidden=true;
+  try{await loadPeer()}catch(e){lobbyMsg(e.message);$('lobbyBtns').hidden=false;return}
+  const start=()=>{
+    const code=newCode();
+    const peer=new Peer('tunebattle-'+code);d.peer=peer;
+    peer.on('open',()=>{if(d.dead)return;$('codeShow').hidden=false;$('codeTxt').textContent=code;lobbyMsg('Tell your friend this code. Waiting for them to join…')});
+    peer.on('error',e=>{if(d.dead)return;
+      if(e.type==='unavailable-id'){peer.destroy();start();return}
+      lobbyMsg('Connection problem: '+(e.type||e.message)+'. Try again.');$('lobbyBtns').hidden=false;$('codeShow').hidden=true});
+    peer.on('connection',c=>{
+      if(d.conn){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
+      d.conn=c;
+      c.on('data',m=>onHostMsg(m));
+      c.on('close',()=>rivalLeft(d));
+    });
+  };
+  start();
+}
+async function joinRoom(){
+  const code=$('codeIn').value.trim().toUpperCase().replace(/[^A-Z]/g,'');
+  if(code.length!==5){lobbyMsg('Enter the 5-letter room code.');$('codeIn').focus();return}
+  unlock();leaveDuel();
+  D={mode:'guest',me:1,n:0};const d=D;
+  lobbyMsg('Joining room '+code+'…');$('lobbyBtns').hidden=true;
+  try{await loadPeer()}catch(e){lobbyMsg(e.message);$('lobbyBtns').hidden=false;return}
+  const peer=new Peer();d.peer=peer;
+  const fail=t=>{if(d.dead)return;lobbyMsg(t);$('lobbyBtns').hidden=false};
+  const giveUp=setTimeout(()=>{if(!d.started)fail('Could not connect. Check the code, or both try again on Wi-Fi.')},15000);
+  peer.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code. Check it and try again.':'Connection problem: '+(e.type||e.message)));
+  peer.on('open',()=>{
+    const c=peer.connect('tunebattle-'+code,{reliable:true});d.conn=c;
+    c.on('open',()=>{clearTimeout(giveUp);c.send({t:'hello',starter})});
+    c.on('data',m=>onGuestMsg(m));
+    c.on('close',()=>rivalLeft(d));
+  });
+}
+function rivalLeft(d){
+  if(d.dead||D!==d)return;
+  const wasPlaying=d.started;
+  leaveDuel();
+  if(wasPlaying){show('title');drawTitle()}else openLobby();
+  toast('Your rival left the game.');
+}
+
+/* ---------- start ---------- */
+function startLocal(){
+  unlock();leaveDuel();
+  const keys=Object.keys(STARTERS),other=keys[(keys.indexOf(starter)+1)%keys.length];
+  D={mode:'local',me:0,used:new Set(),bad:new Set(),n:0,started:true,
+     st:{p:[mkPlayer(starter),mkPlayer(other)]}};
+  enterDuel();hostRoundSoon(600);
+}
+function enterDuel(){
+  D.started=true;
+  $('duel').classList.toggle('local',D.mode==='local');
+  show('duel');drawDuel();
+  $('dOpts').innerHTML='';$('dOpts2').innerHTML='';
+  dMsg(D.mode==='local'?'Phone flat between you. P1 plays from the bottom, P2 from the top!':'Battle start!');
+}
+function onHostMsg(m){
+  if(!D||D.mode!=='host')return;
+  if(m.t==='hello'&&!D.started){
+    D.st={p:[mkPlayer(starter),mkPlayer(STARTERS[m.starter]?m.starter:'water')]};
+    send({t:'start',st:D.st});
+    enterDuel();hostRoundSoon(1200);
+  }else if(m.t==='ready'&&D.round&&m.n===D.round.n){D.round.ready=true;D.round.onReady&&D.round.onReady()}
+  else if(m.t==='ans'&&D.round&&m.n===D.round.n){submitAnswer(1,m.i,m.ms)}
+  else if(m.t==='rematch'&&D.over){rematch()}
+}
+function onGuestMsg(m){
+  if(!D||D.mode!=='guest')return;
+  if(m.t==='full'){lobbyMsg('That room already has two players.');$('lobbyBtns').hidden=false;return}
+  if(m.t==='start'){D.st=m.st;D.over=false;enterDuel()}
+  else if(m.t==='round')applyRound(m);
+  else if(m.t==='go')applyGo(m);
+  else if(m.t==='res')applyRes(m);
+  else if(m.t==='end')applyEnd(m);
+}
+
+/* ---------- drawing ---------- */
+function dMsg(t){$('dMsg').textContent=t}
+function drawDuel(){
+  const me=D.me,op=1-me,P=D.st.p;
+  $('dMe').innerHTML=monSVG(pMon(P[me]),true);
+  $('dFoe').innerHTML=monSVG({...pMon(P[op]),size:pMon(P[op]).size});
+  $('dMeName').textContent=pName(me)+' · '+pMon(P[me]).n;
+  $('dFoeName').textContent=pName(op)+' · '+pMon(P[op]).n;
+  setHp($('dMeHp'),P[me].hp);setHp($('dFoeHp'),P[op].hp);
+  const pips=p=>{const need=DUEL_EVOLVE[p.stage];return need?Array.from({length:need},(_,i)=>`<span class="pip ${i<p.streak?'on':''}"></span>`).join('')+'<span style="margin-left:4px">evolve</span>':'<span>★ Final form</span>'};
+  $('dMeXp').innerHTML=pips(P[me]);$('dFoeXp').innerHTML=pips(P[op]);
+  $('dScore').textContent=`${pName(0)} ${P[0].wins} – ${P[1].wins} ${pName(1)}`;
+  $('p2Label').textContent='P2 · '+pMon(P[1]).n;
+}
+const optHtml=(o,i)=>`<button class="opt" data-i="${i}" disabled style="--c:${CAT_COLOR[o.c]}">${esc(o.t)}<small>${esc(o.a)}</small></button>`;
+
+/* ---------- rounds (authority side) ---------- */
+function hostRoundSoon(ms){clearTimeout(D.nextT);const d=D;D.nextT=setTimeout(()=>{if(D===d&&!d.dead)hostRound()},ms)}
+function pickFor(S){
+  let p=pool().filter(s=>!S.used.has(s.id)&&!S.bad.has(s.id));
+  if(!p.length){S.used.clear();p=pool().filter(s=>!S.bad.has(s.id))}
+  return p[Math.random()*p.length|0];
+}
+async function hostRound(){
+  const d=D;dMsg('Finding a song…');
+  let song,url,fails=0;
+  for(let tries=0;tries<8&&!url;tries++){
+    song=pickFor(d);if(!song)break;
+    try{url=await preview(song)}catch(e){d.bad.add(song.id);if(e.message!=='none'&&++fails>=2)break}
+  }
+  if(D!==d||d.dead)return;
+  if(!url){dMsg("Can't reach the music server. Tap ▶ to try again.");d.retry=true;return}
+  d.used.add(song.id);
+  pool().filter(s=>!d.used.has(s.id)).sort(()=>Math.random()-.5).slice(0,2).forEach(s=>preview(s).catch(()=>{}));
+  const opts=options(song);
+  const r=d.round={n:++d.n,song,opts,ans:{},resolved:false,ready:d.mode==='local'};
+  const pub={t:'round',n:r.n,url,opts:opts.map(o=>({t:o.t,a:o.a,c:o.c}))};
+  send(pub);applyRound(pub);
+  // wait for both phones to load the clip (max 5 s), then go
+  await new Promise(res=>{
+    let mine=false;const t=setTimeout(res,5000);
+    const check=()=>{if(mine&&r.ready){clearTimeout(t);res()}};
+    r.onReady=check;
+    whenAudioReady(()=>{mine=true;check()});
+  });
+  if(D!==d||d.dead||d.round!==r)return;
+  const go={t:'go',n:r.n};send(go);applyGo(go);
+  d.rt=setTimeout(()=>resolveRound(),21500);
+}
+function submitAnswer(pi,i,ms){
+  const d=D,r=d&&d.round;if(!r||r.resolved||r.ans[pi])return;
+  r.ans[pi]={i,ms};
+  const right=r.opts[i]&&r.opts[i].id===r.song.id;
+  const both=r.ans[0]&&r.ans[1];
+  if(d.mode==='local'){if(right||both)resolveRound();return}
+  if(both){clearTimeout(d.grace);resolveRound();return}
+  // give the other phone a moment in case its answer is already on the way
+  if(right&&!d.grace)d.grace=setTimeout(()=>{d.grace=null;resolveRound()},600);
+}
+function resolveRound(){
+  const d=D,r=d&&d.round;if(!r||r.resolved)return;
+  r.resolved=true;clearTimeout(d.rt);clearTimeout(d.grace);d.grace=null;
+  const P=d.st.p,ok=pi=>r.ans[pi]&&r.opts[r.ans[pi].i].id===r.song.id;
+  let w=-1;[0,1].forEach(pi=>{if(ok(pi)&&(w<0||r.ans[pi].ms<r.ans[w].ms))w=pi});
+  let dmg=0,evolved=-1;
+  [0,1].forEach(pi=>{if(!ok(pi))P[pi].streak=0});
+  if(w>=0){
+    const L=1-w;dmg=DUEL_DMG[P[w].stage];P[L].hp=Math.max(0,P[L].hp-dmg);
+    P[w].streak++;P[w].wins++;
+    const need=DUEL_EVOLVE[P[w].stage];
+    if(need&&P[w].streak>=need&&P[L].hp>0){P[w].stage++;P[w].streak=0;P[w].hp=Math.min(100,P[w].hp+30);evolved=w}
+  }
+  const res={t:'res',n:r.n,st:d.st,w,dmg,evolved,right:r.opts.findIndex(o=>o.id===r.song.id),
+    picks:[r.ans[0]?r.ans[0].i:-1,r.ans[1]?r.ans[1].i:-1],title:r.song.t,src:r.song.a};
+  send(res);applyRes(res);
+  const loser=P.findIndex(p=>p.hp<=0);
+  if(loser>=0){const end={t:'end',w:1-loser,st:d.st};d.nextT=setTimeout(()=>{if(D===d){send(end);applyEnd(end)}},3200)}
+  else hostRoundSoon(evolved>=0?5200:4200);
+}
+function rematch(){
+  const d=D;if(!d||!authority())return;
+  d.st={p:d.st.p.map(p=>mkPlayer(p.starter))};d.over=false;
+  send({t:'start',st:d.st});enterDuel();hostRoundSoon(800);
+}
+
+/* ---------- rounds (every phone) ---------- */
+function whenAudioReady(cb){
+  if(audio.readyState>=3){cb();return}
+  let done=false;const f=()=>{if(done)return;done=true;audio.removeEventListener('canplay',f);audio.removeEventListener('error',f);cb()};
+  audio.addEventListener('canplay',f);audio.addEventListener('error',f);setTimeout(f,4500);
+}
+function applyRound(m){
+  const d=D;d.view={n:m.n,opts:m.opts,picked:[-1,-1]};d.over=false;
+  stopAudio();clearTimeout(timeoutT);
+  $('dTimer').style.transition='none';$('dTimer').style.width='100%';
+  $('dOpts').innerHTML=m.opts.map(optHtml).join('');
+  $('dOpts2').innerHTML=d.mode==='local'?m.opts.map(optHtml).join(''):'';
+  ['dMe','dFoe'].forEach(id=>$(id).className='mon bob');
+  drawDuel();dMsg('Get ready…');
+  audio.src=m.url;audio.load();
+  if(d.mode==='guest')whenAudioReady(()=>send({t:'ready',n:m.n}));
+}
+function applyGo(m){
+  const d=D;if(!d.view||d.view.n!==m.n)return;
+  d.goAt=performance.now();
+  document.querySelectorAll('#dOpts .opt,#dOpts2 .opt').forEach(b=>b.disabled=false);
+  dMsg(d.mode==='local'?'Name that tune! First right answer attacks.':'Name that tune! Be faster than your rival.');
+  playSong();
+  const bar=$('dTimer');void bar.offsetWidth;bar.style.transition='width 20s linear';bar.style.width='0%';
+}
+function pick(pi,i){
+  const d=D;if(!d||!d.view||d.view.picked[pi]>=0||d.goAt==null)return;
+  d.view.picked[pi]=i;
+  const box=pi===0||d.mode!=='local'?'#dOpts':'#dOpts2';
+  document.querySelectorAll(box+' .opt').forEach((b,j)=>{b.disabled=true;if(j===i)b.classList.add('picked')});
+  const ms=performance.now()-d.goAt;
+  if(authority())submitAnswer(pi,i,ms);else send({t:'ans',n:d.view.n,i,ms});
+  if(d.mode!=='local')dMsg('Locked in! Waiting for your rival…');
+}
+async function applyRes(m){
+  const d=D;if(!d)return;d.goAt=null;
+  const bar=$('dTimer');bar.style.width=getComputedStyle(bar).width;bar.style.transition='none';
+  const mark=(box,pi)=>document.querySelectorAll(box+' .opt').forEach((b,j)=>{b.disabled=true;b.classList.remove('picked');
+    if(j===m.right)b.classList.add('right');else if(j===m.picks[pi])b.classList.add('wrong')});
+  mark('#dOpts',d.mode==='local'?0:d.me);if(d.mode==='local')mark('#dOpts2',1);
+  const it=`“${m.title}” (${m.src})`;
+  if(m.w<0){dMsg(`Nobody got it! It was ${it}.`);d.st=m.st;drawDuel();stopAudio(true);return}
+  const atk=m.w===d.me?$('dMe'):$('dFoe'),def=m.w===d.me?$('dFoe'):$('dMe');
+  const prevMon=pMon(d.st.p[m.w]);
+  dMsg(`${pName(m.w)} got it first! It was ${it}.`);
+  atk.classList.add(m.w===d.me?'lunge-me':'lunge-foe');await wait(220);atk.classList.remove('lunge-me','lunge-foe');
+  def.classList.add('hit');fxIn($('dField'),def,'💥');
+  d.st=JSON.parse(JSON.stringify(m.st));if(m.evolved>=0)d.st.p[m.evolved].stage--; // show the old form until it evolves
+  drawDuel();await wait(600);def.classList.remove('hit');
+  if(m.evolved>=0){
+    const el=m.evolved===d.me?$('dMe'):$('dFoe');
+    await wait(700);dMsg(`What? ${pOwn(m.evolved)} ${prevMon.n} is evolving!`);
+    el.classList.add('evolving');await wait(1600);el.classList.remove('evolving');d.st=m.st;drawDuel();
+    dMsg(`${pOwn(m.evolved)} ${prevMon.n} evolved into ${pMon(d.st.p[m.evolved]).n}!`);
+  }
+  setTimeout(()=>{if(D===d&&!d.goAt)stopAudio(true)},1500);
+}
+function applyEnd(m){
+  const d=D;if(!d)return;d.over=true;d.st=m.st;stopAudio(true);
+  const P=d.st.p,w=m.w;
+  $('dOverTitle').textContent=d.mode==='local'?`${pName(w)} WINS!`:(w===d.me?'YOU WIN!':'YOU LOST!');
+  $('dOverMons').innerHTML=[0,1].map(pi=>`<div class="${pi===w?'win':''}">${monSVG({...pMon(P[pi]),size:1})}<b>${pName(pi)}</b><span>${P[pi].wins} hits</span></div>`).join('');
+  $('rematchBtn').textContent=authority()?'REMATCH':'ASK FOR REMATCH';
+  show('dover');
+}
+function fxIn(field,el,txt){
+  const f=document.createElement('div');f.className='fx';f.textContent=txt;
+  const r=el.getBoundingClientRect(),p=field.getBoundingClientRect();
+  f.style.left=(r.left-p.left+r.width/2-20)+'px';f.style.top=(r.top-p.top+r.height/2-24)+'px';
+  field.appendChild(f);setTimeout(()=>f.remove(),800);
+}
+
+/* ---------- multiplayer events ---------- */
+$('localBtn').onclick=startLocal;
+$('onlineBtn').onclick=()=>{unlock();openLobby()};
+$('hostBtn').onclick=hostRoom;
+$('joinBtn').onclick=joinRoom;
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+$('lobbyBack').onclick=()=>{leaveDuel();show('title');drawTitle()};
+$('copyCode').onclick=()=>{navigator.clipboard?.writeText($('codeTxt').textContent).then(()=>toast('Code copied'),()=>{})};
+$('dOpts').onclick=e=>{const b=e.target.closest('.opt');if(b)pick(D.mode==='local'?0:D.me,+b.dataset.i)};
+$('dOpts2').onclick=e=>{const b=e.target.closest('.opt');if(b)pick(1,+b.dataset.i)};
+$('dPlay').onclick=()=>{unlock();if(!D)return;
+  if(D.retry&&authority()){D.retry=false;D.bad.clear();hostRound();return}
+  if(D.goAt!=null){audio.currentTime=0;playSong()}};
+$('dQuit').onclick=()=>{leaveDuel();show('title');drawTitle()};
+$('rematchBtn').onclick=()=>{if(!D){show('title');return}
+  if(authority())rematch();else{send({t:'rematch'});$('rematchBtn').textContent='WAITING FOR HOST…'}};
+$('dMenuBtn').onclick=()=>{leaveDuel();show('title');drawTitle()};
+
+$('verTxt').textContent='Version 4 · '+SONGS.length+' songs';
 drawTitle();
 }
 </script>
