@@ -373,18 +373,37 @@ function jsonp(url){
   return new Promise((res,rej)=>{
     const cb='itcb'+Math.random().toString(36).slice(2), s=document.createElement('script');
     const done=()=>{delete window[cb];s.remove();clearTimeout(t)};
-    const t=setTimeout(()=>{done();rej(new Error('timeout'))},9000);
+    const t=setTimeout(()=>{done();rej(new Error('timeout'))},7000);
     window[cb]=d=>{done();res(d)};
     s.onerror=()=>{done();rej(new Error('network'))};
     s.src=url+'&callback='+cb;
     document.head.appendChild(s);
   });
 }
+// Song sources, tried in order. The first one that works is remembered.
+const pickIt=d=>{const r=(d.results||[]).find(x=>x.previewUrl);if(!r)throw new Error('none');return r.previewUrl};
+const pickDz=d=>{const r=(d.data||[]).find(x=>x.preview);if(!r)throw new Error('none');return r.preview};
+const itUrl=q=>`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=8`;
+const SOURCES=[
+  {n:'apple',  get:q=>fetch(itUrl(q)).then(r=>{if(!r.ok)throw new Error('network');return r.json()}).then(pickIt)},
+  {n:'apple2', get:q=>jsonp(itUrl(q)).then(pickIt)},
+  {n:'deezer', get:q=>jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=8&output=jsonp`).then(pickDz)},
+];
+let srcOrder=[0,1,2];
+async function lookup(q){
+  let lastErr;
+  for(const i of srcOrder){
+    try{
+      const url=await SOURCES[i].get(q);
+      if(srcOrder[0]!==i)srcOrder=[i,...srcOrder.filter(x=>x!==i)]; // stick with the one that works
+      return url;
+    }catch(e){lastErr=e.message==='none'?e:new Error('network')}
+  }
+  throw lastErr;
+}
 async function preview(song){
   if(cache.has(song.id))return cache.get(song.id);
-  const p=jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(song.q)}&media=music&entity=song&limit=8`)
-    .then(d=>{const r=(d.results||[]).find(x=>x.previewUrl);if(!r)throw new Error('none');return r.previewUrl})
-    .catch(e=>{cache.delete(song.id);throw e});
+  const p=lookup(song.q).catch(e=>{cache.delete(song.id);throw e});
   cache.set(song.id,p);return p;
 }
 let unlocked=false;
@@ -546,6 +565,11 @@ $('nextBtn').onclick=()=>{unlock();nextRound()};
 $('playBtn').onclick=()=>{unlock();if(G?.retry){G.retry=false;G.bad?.clear();nextRound();return}
   if(!G?.song)return;audio.currentTime=0;playSong();};
 audio.addEventListener('ended',()=>{$('playBtn').textContent='↻'});
+audio.addEventListener('error',()=>{ // a clip that won't play: drop it and move on
+  if(!G||!G.song||G.answered||audio.src.startsWith('data:'))return;
+  (G.bad||(G.bad=new Set())).add(G.song.id);G.used.delete(G.song.id);G.answered=true;stopTimer();
+  setMsg('That song wouldn\'t play. Skipping it…');setTimeout(nextRound,1200);
+});
 
 drawTitle();
 }
