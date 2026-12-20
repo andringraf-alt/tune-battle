@@ -130,7 +130,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 #codeIn{font:24px "Press Start 2P",monospace;text-transform:uppercase;text-align:center;padding:12px;border-radius:14px;border:4px solid #222;min-height:60px;width:100%;color:var(--ink);background:#fff}
 #codeShow{display:flex;flex-direction:column;align-items:center;gap:12px}
-#codeShow[hidden],#lobbyBtns[hidden]{display:none}
+#codeShow[hidden],#lobbyBtns[hidden],#roomView[hidden],#roomStart[hidden]{display:none}
+#lobby .chip{color:var(--ink)}
+#roomView{display:flex;flex-direction:column;gap:14px}
 .code{font-size:36px;letter-spacing:6px;color:var(--yel);background:#ffffff14;border-radius:16px;padding:18px 20px}
 .small{font-size:13px;opacity:.7}
 #lobbyBack{align-self:center;margin-top:auto}
@@ -199,6 +201,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <h2 class="px">ONLINE DUEL</h2>
   <p id="lobbyMsg"></p>
   <div id="codeShow" hidden><div class="code px" id="codeTxt"></div><button class="chip" id="copyCode">Copy code</button></div>
+  <div id="roomView" hidden>
+    <div class="dmons" id="roomMons"></div>
+    <p id="roomCats"></p>
+    <button class="go px" id="roomStart">START BATTLE</button>
+  </div>
   <div id="lobbyBtns">
     <button class="go px" id="hostBtn">CREATE ROOM</button>
     <div class="or">or join a friend's room</div>
@@ -876,7 +883,7 @@ function loadPeer(){
     s.onerror=()=>rej(new Error('Could not load the online library. Check your connection.'));document.head.appendChild(s)});
 }
 const lobbyMsg=t=>{$('lobbyMsg').textContent=t};
-function openLobby(){show('lobby');$('codeShow').hidden=true;$('lobbyBtns').hidden=false;lobbyMsg('Play against a friend on another phone.')}
+function openLobby(){show('lobby');$('codeShow').hidden=true;$('roomView').hidden=true;$('lobbyBtns').hidden=false;lobbyMsg('Play against a friend on another phone.')}
 function leaveDuel(){
   if(!D)return;
   D.dead=true;clearTimeout(D.rt);clearTimeout(D.grace);clearTimeout(D.nextT);clearTimeout(timeoutT);
@@ -935,6 +942,17 @@ function rivalLeft(d){
   toast('Your rival left the game.');
 }
 
+/* ---------- waiting room: both players are in, host starts ---------- */
+function showRoom(m){
+  $('lobbyBtns').hidden=true;$('roomView').hidden=false;
+  $('roomMons').innerHTML=[D.me,1-D.me].map(pi=>`<div class="win">${monSVG({...pMon(D.st.p[pi]),size:1})}<b>${pi===D.me?'YOU':'RIVAL'}</b><span>${pMon(D.st.p[pi]).n}</span></div>`).join('');
+  $('roomCats').textContent='Songs: '+CATS[m.cat];
+  $('roomStart').hidden=D.mode!=='host';
+  lobbyMsg(D.mode==='host'?'Your rival joined! Tap Start when you\'re both ready.':'You\'re in! Waiting for the host to start…');
+}
+$('roomStart').onclick=()=>{if(!D||D.mode!=='host'||D.started)return;unlock();
+  send({t:'start',st:D.st});enterDuel();hostRoundSoon(1200)};
+
 /* ---------- start ---------- */
 function startLocal(){
   unlock();leaveDuel();
@@ -954,8 +972,7 @@ function onHostMsg(m){
   if(!D||D.mode!=='host')return;
   if(m.t==='hello'&&!D.started){
     D.st={p:[mkPlayer(starter),mkPlayer(STARTERS[m.starter]?m.starter:'water')]};
-    send({t:'start',st:D.st});
-    enterDuel();hostRoundSoon(1200);
+    const lob={t:'lobby',st:D.st,cat};send(lob);showRoom(lob);
   }else if(m.t==='ready'&&D.round&&m.n===D.round.n){D.round.ready=true;D.round.onReady&&D.round.onReady()}
   else if(m.t==='ans'&&D.round&&m.n===D.round.n){submitAnswer(1,m.i,m.ms)}
   else if(m.t==='rematch'&&D.over){rematch()}
@@ -963,7 +980,8 @@ function onHostMsg(m){
 function onGuestMsg(m){
   if(!D||D.mode!=='guest')return;
   if(m.t==='full'){lobbyMsg('That room already has two players.');$('lobbyBtns').hidden=false;return}
-  if(m.t==='start'){D.st=m.st;D.over=false;enterDuel()}
+  if(m.t==='lobby'){D.st=m.st;showRoom(m)}
+  else if(m.t==='start'){D.st=m.st;D.over=false;enterDuel()}
   else if(m.t==='round')applyRound(m);
   else if(m.t==='go')applyGo(m);
   else if(m.t==='res')applyRes(m);
@@ -1145,7 +1163,7 @@ $('rematchBtn').onclick=()=>{if(!D){show('title');return}
   if(authority())rematch();else{send({t:'rematch'});$('rematchBtn').textContent='WAITING FOR HOST…'}};
 $('dMenuBtn').onclick=()=>{leaveDuel();show('title');drawTitle()};
 
-$('verTxt').textContent='Version 4 · '+SONGS.length+' songs';
+$('verTxt').textContent='Version 5 · '+SONGS.length+' songs';
 drawTitle();
 }
 </script>
